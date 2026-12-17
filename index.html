@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSDA Assessment Portal — 30 MCQ Exam</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+    .container { max-width: 860px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 8px; }
+    h2 { font-size: 1.2rem; margin-bottom: 12px; }
+    p.sub { color: var(--muted); line-height: 1.5; margin-bottom: 16px; font-size: 0.95rem; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="tel"], input[type="url"] {
+      width: 100%; padding: 11px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 0.95rem;
+    }
+    .rules {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 18px; margin: 16px 0; font-size: 0.9rem; color: #cbd5e1;
+    }
+    .rules li { margin: 7px 0; }
+    .btn {
+      background: var(--accent); color: #06202a; border: none; border-radius: 9px;
+      padding: 11px 18px; font-weight: 700; cursor: pointer; font-size: 0.95rem;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-success { background: var(--accent-2); color: #052e16; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--card-2); padding: 12px 16px; border-radius: 10px;
+      border: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .timer { font-weight: 800; font-size: 1.1rem; color: var(--warn); }
+    .q-text { font-size: 1.12rem; line-height: 1.5; margin: 14px 0 18px; font-weight: 600; }
+    .opt-list { display: flex; flex-direction: column; gap: 10px; }
+    .opt-btn {
+      text-align: left; width: 100%; padding: 12px 14px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+      cursor: pointer; font-size: 0.95rem; transition: 0.15s;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #132238; }
+    .opt-btn.selected { border-color: var(--accent); background: #0c4a6e; }
+    .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+    .pass { background: rgba(34,197,94,0.18); color: #4ade80; border: 1px solid #22c55e; }
+    .fail { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid #ef4444; }
+    .review-item {
+      border: 1px solid var(--border); background: var(--card-2); border-radius: 10px;
+      padding: 14px; margin-bottom: 12px; font-size: 0.92rem;
+    }
+    .correct-txt { color: #4ade80; font-weight: 600; }
+    .wrong-txt { color: #f87171; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; }
+    th { color: var(--muted); }
+    .hidden { display: none; }
+    .sync-status { font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ENTRY SCREEN -->
+  <div id="entryScreen" class="card">
+    <h1>NSDA Assessment Portal</h1>
+    <p class="sub">30 Multiple Choice Questions • 20 Minutes • Pass Mark: 80% (24/30)</p>
+
+    <div class="grid-2">
+      <div>
+        <label for="candName">Full Name *</label>
+        <input type="text" id="candName" placeholder="Enter your full name" required />
+      </div>
+      <div>
+        <label for="candPhone">Phone Number *</label>
+        <input type="tel" id="candPhone" placeholder="e.g., 017XXXXXXXX" required />
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label for="sheetWebhook">Google Apps Script Web App URL (Optional — for Admin Google Sheet sync)</label>
+      <input type="url" id="sheetWebhook" placeholder="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec" />
+    </div>
+
+    <ul class="rules">
+      <li><strong>Single Attempt Per Question:</strong> Once you lock an answer and move forward, you cannot go back or change it.</li>
+      <li><strong>Randomized Options:</strong> Answer choices are shuffled uniquely per candidate and question.</li>
+      <li><strong>No Tab Switching / Minimize:</strong> Leaving fullscreen, switching tabs/browsers, or minimizing immediately <strong>disqualifies</strong> the attempt.</li>
+      <li><strong>80% Retake Rule:</strong> Scoring below 80% requires a retake; you may also retake after finishing.</li>
+      <li><strong>Ranking Criteria:</strong> Ranked by <strong>Highest Score</strong>, then <strong>Shortest Time Taken</strong>, then <strong>Accuracy</strong>.</li>
+    </ul>
+
+    <button class="btn" id="startBtn">Enter Fullscreen & Start Exam</button>
+    <div id="entryError" style="color:#f87171; margin-top:10px; font-size:0.9rem;"></div>
+  </div>
+
+  <!-- EXAM SCREEN -->
+  <div id="examScreen" class="card hidden">
+    <div class="topbar">
+      <div><strong id="activeCandInfo"></strong></div>
+      <div id="qProgress">Question 1 / 30</div>
+      <div class="timer" id="timerDisplay">20:00</div>
+    </div>
+
+    <p class="q-text" id="questionText"></p>
+    <div class="opt-list" id="optionsContainer"></div>
+
+    <div class="actions">
+      <button class="btn btn-success" id="nextBtn" disabled>Lock Answer & Next</button>
+    </div>
+  </div>
+
+  <!-- RESULT & REVIEW SCREEN -->
+  <div id="resultScreen" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <h2 id="resultTitle">Exam Completed</h2>
+        <p class="sub" id="resultMeta" style="margin-bottom:0;"></p>
+      </div>
+      <span id="statusBadge" class="badge"></span>
+    </div>
+
+    <div class="actions" style="justify-content:flex-start; margin-top:16px;">
+      <button class="btn btn-secondary" id="toggleReviewBtn">Show Answer Review</button>
+      <button class="btn" id="retakeBtn">Retake Exam</button>
+      <button class="btn btn-secondary" id="backHomeBtn">Change Candidate</button>
+    </div>
+    <div class="sync-status" id="syncStatus"></div>
+
+    <div id="reviewContainer" class="hidden" style="margin-top:18px;"></div>
+  </div>
+
+  <!-- LEADERBOARD / ADMIN LOG -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <h2>Leaderboard & Attempt Log (Score → Time → Accuracy)</h2>
+      <button class="btn btn-secondary" id="exportCsvBtn" style="padding:7px 12px; font-size:0.82rem;">Download CSV</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Score</th>
+            <th>Accuracy</th>
+            <th>Time Taken</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const QUESTION_BANK = [
+  { q: "A freelance graphic designer includes verified case studies and client testimonials in a project pitch. Which personal attribute does this primarily strengthen during client negotiation?", options: ["Empathy", "Respect", "Objectivity", "Self-esteem"], ans: "Objectivity" },
+  { q: "What is the immediate impact on negotiation dynamics when a participant interrupts the other speaker?", options: ["Enhances clarity", "Disrupts flow and trust", "Saves time", "Encourages openness"], ans: "Disrupts flow and trust" },
+  { q: "A designer organizes project assets into separate folders for text, images, and charts. Which principle is being applied?", options: ["Resource organization", "Creative design", "Archiving", "Compression"], ans: "Resource organization" },
+  { q: "Why should a designer check formatting consistency across a document before finalizing it?", options: ["To avoid spelling errors", "To ensure document professionalism", "To add more pages", "To change the file format"], ans: "To ensure document professionalism" },
+  { q: "How does building strong rapport with a client improve overall project outcomes?", options: ["It facilitates better communication and understanding", "It reduces the designer's workload", "It increases project complexity", "It has no effect on outcomes"], ans: "It facilitates better communication and understanding" },
+  { q: "After winning a bid, when is it appropriate to negotiate project terms with the client?", options: ["Never", "Before submitting the bid", "After winning the bid but before starting work", "After completing the project"], ans: "After winning the bid but before starting work" },
+  { q: "What effect do neutral colors typically have in a visual design?", options: ["They create visual chaos", "They confuse viewers", "They make every design dull", "They provide balance and allow other colors to stand out"], ans: "They provide balance and allow other colors to stand out" },
+  { q: "How can contrasting textures affect a design composition?", options: ["Make it monotonous", "Soften the entire look", "Add visual interest and depth", "Remove color from the layout"], ans: "Add visual interest and depth" },
+  { q: "What does \"resampling\" mean when resizing a digital image?", options: ["Changing color channels only", "Compressing the file size", "Cropping outer edges", "Changing pixel data to maintain quality when resizing"], ans: "Changing pixel data to maintain quality when resizing" },
+  { q: "Why must closed paths be used when creating clipping paths?", options: ["To apply gradients", "To define a complete selection boundary for accurate cropping", "To increase image resolution", "To rotate objects smoothly"], ans: "To define a complete selection boundary for accurate cropping" },
+  { q: "What is the primary purpose of cropping an image during editing?", options: ["To increase file size", "To remove unwanted areas and improve composition", "To change the image file format", "To add color filters"], ans: "To remove unwanted areas and improve composition" },
+  { q: "In the design workflow, what does \"ideation\" refer to?", options: ["Formatting final documents", "Writing front-end HTML code", "Delivering finished files", "Generating, visualizing, and expanding creative ideas"], ans: "Generating, visualizing, and expanding creative ideas" },
+  { q: "Before finalizing a design concept, what is the best way to confirm client satisfaction?", options: ["Ask no questions", "Share refined visuals and request final feedback", "Ignore the original brief", "Deliver raw source files first"], ans: "Share refined visuals and request final feedback" },
+  { q: "Which technique helps promote innovation during design thinking?", options: ["Copy-paste method", "Lateral thinking", "Rigid execution", "Basic color correction"], ans: "Lateral thinking" },
+  { q: "Why is it important to keep frequently used tools easily accessible in a workspace?", options: ["To display tools to visitors", "To create workspace clutter", "To reduce movement and increase efficiency", "To slow down task execution"], ans: "To reduce movement and increase efficiency" },
+  { q: "What is a clipping mask used for in design software?", options: ["To permanently delete images", "To hide parts of an image inside a specific shape", "To create blank layers", "To insert body text"], ans: "To hide parts of an image inside a specific shape" },
+  { q: "Which asset type is typically embedded into mock-up layers?", options: ["Vector or smart object", "Flat JPEG only", "Unedited raw scan", "HTML5 markup"], ans: "Vector or smart object" },
+  { q: "What is a key benefit of using AI tools in copywriting?", options: ["Slows down content creation", "Ignores grammar rules", "Removes human creativity", "Speeds up content generation while maintaining quality"], ans: "Speeds up content generation while maintaining quality" },
+  { q: "How can AI assist during text brainstorming for a design project?", options: ["It provides no assistance", "It generates multiple options and prompts for creative writing", "It deletes existing ideas", "It only prints text"], ans: "It generates multiple options and prompts for creative writing" },
+  { q: "Which technique helps simulate realistic surface materials such as metal or plastic in mock-ups?", options: ["Blur filter", "Gradient overlay", "Texture mapping", "Lens correction"], ans: "Texture mapping" },
+  { q: "When a client requests a \"minimalist\" design look, what does that imply?", options: ["Adding complex backgrounds", "Clean, simple design with limited elements", "Bright colors and heavy textures", "3D illustration exclusively"], ans: "Clean, simple design with limited elements" },
+  { q: "When refining a design, which factors are most critical to check?", options: ["Color mode only", "Alignment, consistency, and readability", "Audio/sound effects", "File naming conventions only"], ans: "Alignment, consistency, and readability" },
+  { q: "In vector graphics, what is an anchor point?", options: ["A point that defines the shape path", "A solid fill color", "A single screen pixel", "A font family style"], ans: "A point that defines the shape path" },
+  { q: "How can a designer ensure a deliverable meets client expectations throughout a project?", options: ["Guess the client's preferences", "Communicate regularly and incorporate feedback", "Avoid contact until delivery", "Make random stylistic changes"], ans: "Communicate regularly and incorporate feedback" },
+  { q: "What is the main benefit of compressing files before sharing them with a client?", options: ["To make files unreadable", "To reduce file size for easier transfer", "To convert file formats", "To increase resolution"], ans: "To reduce file size for easier transfer" },
+  { q: "Why is a feedback loop important during AI-assisted design refinement?", options: ["It increases monitor resolution", "It injects random styles", "It lowers rendering speed", "It helps refine outputs and produce better alternatives"], ans: "It helps refine outputs and produce better alternatives" },
+  { q: "What is a primary limitation of AI-enhanced visual effects?", options: ["They are always flawless", "They may produce unnatural results without human oversight", "They run without a computer", "They delete project files"], ans: "They may produce unnatural results without human oversight" },
+  { q: "Which principle is most important when aligning a design within a mock-up template?", options: ["Perspective", "Repetition", "Contrast", "Balance"], ans: "Perspective" },
+  { q: "When selecting display devices to review mock-ups, what should be prioritized?", options: ["Screen saver animations", "Physical portability", "Accurate color reproduction", "Touchscreen capability"], ans: "Accurate color reproduction" },
+  { q: "When creating a T-shirt mock-up, what visual detail is most important to account for?", options: ["Background wallpaper texture", "Fabric shadows and folds", "Body copy font size", "Printer DPI setting"], ans: "Fabric shadows and folds" }
+];
+
+const TOTAL_TIME_SEC = 20 * 60; // 20 minutes
+const PASS_PERCENT = 80;
+const STORAGE_KEY = "nsda_exam_records_v1";
+
+let state = {
+  active: false,
+  name: "",
+  phone: "",
+  webhook: "",
+  questions: [],
+  currentIndex: 0,
+  selectedOption: null,
+  answersLog: [],
+  timeLeft: TOTAL_TIME_SEC,
+  timerId: null,
+  lastRecord: null
+};
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function formatSec(sec) {
+  const m = Math.floor(sec / 60).toString().padStart(2, "0");
+  const s = (sec % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function loadRecords() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveRecord(rec) {
+  const list = loadRecords();
+  list.push(rec);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  renderLeaderboard();
+}
+
+function rankRecords(list) {
+  return [...list].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.timeTakenSec !== b.timeTakenSec) return a.timeTakenSec - b.timeTakenSec;
+    return b.accuracy - a.accuracy;
+  });
+}
+
+function renderLeaderboard() {
+  const tbody = document.getElementById("leaderboardBody");
+  const ranked = rankRecords(loadRecords());
+  if (!ranked.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted); text-align:center;">No attempts recorded yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = ranked.map((r, idx) => `
+    <tr>
+      <td><strong>#${idx + 1}</strong></td>
+      <td>${escapeHtml(r.name)}</td>
+      <td>${escapeHtml(r.phone)}</td>
+      <td><strong>${r.score}/${r.total}</strong></td>
+      <td>${r.accuracy.toFixed(1)}%</td>
+      <td>${formatSec(r.timeTakenSec)}</td>
+      <td>${escapeHtml(r.status)}</td>
+    </tr>
+  `).join("");
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+}
+
+async function enterFullscreenSafe() {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch (_) {}
+}
+
+function exitFullscreenSafe() {
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen();
+    }
+  } catch (_) {}
+}
+
+async function startExam() {
+  const name = document.getElementById("candName").value.trim();
+  const phone = document.getElementById("candPhone").value.trim();
+  const webhook = document.getElementById("sheetWebhook").value.trim();
+  const errEl = document.getElementById("entryError");
+
+  if (!name || !phone) {
+    errEl.textContent = "Please enter both your Full Name and Phone Number.";
+    return;
+  }
+  errEl.textContent = "";
+
+  await enterFullscreenSafe();
+
+  state = {
+    active: true,
+    name,
+    phone,
+    webhook,
+    questions: QUESTION_BANK.map(item => ({
+      q: item.q,
+      ans: item.ans,
+      shuffledOptions: shuffleArray(item.options)
+    })),
+    currentIndex: 0,
+    selectedOption: null,
+    answersLog: [],
+    timeLeft: TOTAL_TIME_SEC,
+    timerId: null,
+    lastRecord: null
+  };
+
+  document.getElementById("entryScreen").classList.add("hidden");
+  document.getElementById("resultScreen").classList.add("hidden");
+  document.getElementById("examScreen").classList.remove("hidden");
+  document.getElementById("activeCandInfo").textContent = `${name} (${phone})`;
+
+  renderQuestion();
+  state.timerId = setInterval(() => {
+    state.timeLeft--;
+    document.getElementById("timerDisplay").textContent = formatSec(Math.max(0, state.timeLeft));
+    if (state.timeLeft <= 0) {
+      finishExam("COMPLETED_TIME_UP");
+    }
+  }, 1000);
+}
+
+function renderQuestion() {
+  const item = state.questions[state.currentIndex];
+  state.selectedOption = null;
+  document.getElementById("qProgress").textContent = `Question ${state.currentIndex + 1} / ${state.questions.length}`;
+  document.getElementById("timerDisplay").textContent = formatSec(state.timeLeft);
+  document.getElementById("questionText").textContent = item.q;
+  document.getElementById("nextBtn").disabled = true;
+  document.getElementById("nextBtn").textContent =
+    state.currentIndex === state.questions.length - 1 ? "Lock Answer & Finish" : "Lock Answer & Next";
+
+  const container = document.getElementById("optionsContainer");
+  container.innerHTML = "";
+  const letters = ["A", "B", "C", "D"];
+
+  item.shuffledOptions.forEach((optText, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "opt-btn";
+    btn.innerHTML = `<strong>${letters[i]}.</strong> ${escapeHtml(optText)}`;
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".opt-btn").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      state.selectedOption = optText;
+      document.getElementById("nextBtn").disabled = false;
+    });
+    container.appendChild(btn);
+  });
+}
+
+function lockCurrentAnswer() {
+  if (!state.active || state.selectedOption === null) return;
+  const item = state.questions[state.currentIndex];
+  const isCorrect = state.selectedOption === item.ans;
+
+  state.answersLog.push({
+    question: item.q,
+    chosen: state.selectedOption,
+    correctAnswer: item.ans,
+    isCorrect
+  });
+
+  if (state.currentIndex < state.questions.length - 1) {
+    state.currentIndex++;
+    renderQuestion();
+  } else {
+    finishExam("COMPLETED");
+  }
+}
+
+async function finishExam(reason) {
+  if (!state.active) return;
+  state.active = false;
+  clearInterval(state.timerId);
+
+  const timeTakenSec = Math.max(1, TOTAL_TIME_SEC - state.timeLeft);
+  const total = state.questions.length;
+  const score = state.answersLog.filter(a => a.isCorrect).length;
+  const accuracy = (score / total) * 100;
+
+  let status = "";
+  if (reason === "DISQUALIFIED") {
+    status = "DISQUALIFIED (Left Screen/Tab)";
+  } else if (accuracy >= PASS_PERCENT) {
+    status = "PASSED (80%+)";
+  } else {
+    status = "RETAKE REQUIRED (<80%)";
+  }
+
+  const record = {
+    timestamp: new Date().toISOString(),
+    name: state.name,
+    phone: state.phone,
+    score,
+    total,
+    accuracy,
+    timeTakenSec,
+    status,
+    reason
+  };
+  state.lastRecord = record;
+  saveRecord(record);
+  exitFullscreenSafe();
+
+  document.getElementById("examScreen").classList.add("hidden");
+  document.getElementById("resultScreen").classList.remove("hidden");
+  document.getElementById("reviewContainer").classList.add("hidden");
+  document.getElementById("toggleReviewBtn").textContent = "Show Answer Review";
+
+  const badge = document.getElementById("statusBadge");
+  if (reason === "COMPLETED" && accuracy >= PASS_PERCENT) {
+    badge.className = "badge pass";
+    badge.textContent = `PASSED • ${accuracy.toFixed(1)}%`;
+    document.getElementById("resultTitle").textContent = "Congratulations — You Passed!";
+  } else if (reason === "DISQUALIFIED") {
+    badge.className = "badge fail";
+    badge.textContent = "DISQUALIFIED";
+    document.getElementById("resultTitle").textContent = "Disqualified — Screen/Tab Rule Violated";
+  } else {
+    badge.className = "badge fail";
+    badge.textContent = `BELOW 80% (${accuracy.toFixed(1)}%)`;
+    document.getElementById("resultTitle").textContent = "Score Below 80% — Retake Required";
+  }
+
+  document.getElementById("resultMeta").textContent =
+    `${record.name} (${record.phone}) • Score: ${score}/${total} • Accuracy: ${accuracy.toFixed(1)}% • Time: ${formatSec(timeTakenSec)}`;
+
+  buildReviewList();
+  await syncToGoogleSheet(record);
+}
+
+function buildReviewList() {
+  const rev = document.getElementById("reviewContainer");
+  if (!state.answersLog.length) {
+    rev.innerHTML = `<p class="sub">No answered questions to review.</p>`;
+    return;
+  }
+  rev.innerHTML = state.answersLog.map((entry, idx) => `
+    <div class="review-item">
+      <div><strong>Q${idx + 1}:</strong> ${escapeHtml(entry.question)}</div>
+      <div style="margin-top:6px;">
+        Your Answer: <span class="${entry.isCorrect ? "correct-txt" : "wrong-txt"}">${escapeHtml(entry.chosen)}</span>
+      </div>
+      <div>
+        Correct Answer: <span class="correct-txt">${escapeHtml(entry.correctAnswer)}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function syncToGoogleSheet(record) {
+  const statusEl = document.getElementById("syncStatus");
+  if (!state.webhook) {
+    statusEl.textContent = "Saved locally in browser. Add a Google Apps Script Web App URL on entry to sync to Google Sheets.";
+    return;
+  }
+  statusEl.textContent = "Syncing result to Google Sheet...";
+  try {
+    await fetch(state.webhook, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(record)
+    });
+    statusEl.textContent = "Result sent to Google Sheet.";
+  } catch (err) {
+    statusEl.textContent = "Could not reach Google Sheet webhook; saved locally.";
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (state.active && document.hidden) {
+    finishExam("DISQUALIFIED");
+  }
+});
+
+window.addEventListener("blur", () => {
+  if (state.active) {
+    finishExam("DISQUALIFIED");
+  }
+});
+
+document.getElementById("startBtn").addEventListener("click", startExam);
+document.getElementById("nextBtn").addEventListener("click", lockCurrentAnswer);
+
+document.getElementById("toggleReviewBtn").addEventListener("click", () => {
+  const rev = document.getElementById("reviewContainer");
+  const isHidden = rev.classList.contains("hidden");
+  rev.classList.toggle("hidden");
+  document.getElementById("toggleReviewBtn").textContent = isHidden ? "Hide Answer Review" : "Show Answer Review";
+});
+
+document.getElementById("retakeBtn").addEventListener("click", startExam);
+
+document.getElementById("backHomeBtn").addEventListener("click", () => {
+  document.getElementById("resultScreen").classList.add("hidden");
+  document.getElementById("entryScreen").classList.remove("hidden");
+});
+
+document.getElementById("exportCsvBtn").addEventListener("click", () => {
+  const ranked = rankRecords(loadRecords());
+  if (!ranked.length) return;
+  const headers = ["Rank", "Name", "Phone", "Score", "Total", "Accuracy(%)", "TimeTakenSec", "Status", "Timestamp"];
+  const rows = ranked.map((r, i) => [
+    i + 1, r.name, r.phone, r.score, r.total, r.accuracy.toFixed(1), r.timeTakenSec, r.status, r.timestamp
+  ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+  const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "nsda-exam-leaderboard.csv";
+  a.click();
+});
+
+renderLeaderboard();
+</script>
+</body>
+</html>
