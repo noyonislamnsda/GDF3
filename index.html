@@ -34,7 +34,7 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
-    input[type="text"], input[type="tel"], input[type="url"] {
+    input[type="text"], input[type="tel"] {
       width: 100%; padding: 11px 12px; border-radius: 8px;
       border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 0.95rem;
     }
@@ -50,7 +50,6 @@
     .btn:hover { filter: brightness(1.08); }
     .btn-secondary { background: #334155; color: var(--text); }
     .btn-success { background: var(--accent-2); color: #052e16; }
-    .btn-danger { background: var(--danger); color: #fff; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
@@ -103,11 +102,6 @@
       </div>
     </div>
 
-    <div style="margin-top:12px; ">
-      <label for="sheetWebhook">Google Apps Script Web App URL (Optional — for Admin Google Sheet sync)</label>
-      <input type="url" id="sheetWebhook" value="https://script.google.com/macros/s/AKfycbxqmyiGYgj6AvFWY7cjFy07yd5YqtPeNn7y6AQUzFdEqh1ivnjm_ueT3qSRsMeAd-Au/exec" placeholder="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec" />
-    </div>
-
     <ul class="rules">
       <li><strong>Single Attempt Per Question:</strong> Once you lock an answer and move forward, you cannot go back or change it.</li>
       <li><strong>Randomized Options:</strong> Answer choices are shuffled uniquely per candidate and question.</li>
@@ -156,11 +150,17 @@
     <div id="reviewContainer" class="hidden" style="margin-top:18px;"></div>
   </div>
 
-  <!-- LEADERBOARD / ADMIN LOG -->
+  <!-- SHARED LEADERBOARD / ATTEMPT LOG -->
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <h2>Leaderboard & Attempt Log (Score → Time → Accuracy)</h2>
-      <button class="btn btn-secondary" id="exportCsvBtn" style="padding:7px 12px; font-size:0.82rem;">Download CSV</button>
+      <div>
+        <h2>Leaderboard & Attempt Log (Score → Time → Accuracy)</h2>
+        <div class="sync-status" id="boardSyncNote" style="margin-top:2px;">Loading shared leaderboard...</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-secondary" id="refreshBoardBtn" style="padding:7px 12px; font-size:0.82rem;">Refresh</button>
+        <button class="btn btn-secondary" id="exportCsvBtn" style="padding:7px 12px; font-size:0.82rem;">Download CSV</button>
+      </div>
     </div>
     <div style="overflow-x:auto;">
       <table>
@@ -183,6 +183,9 @@
 </div>
 
 <script>
+// Backend Google Apps Script Web App URL (hidden from UI)
+const BACKEND_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwp3di2M71vQot95kt0ZIjlospO-JsZrgl1RWS_e-OgOClhw17mKOcXBrBYec74lJQt/exec";
+
 const QUESTION_BANK = [
   { q: "A freelance graphic designer includes verified case studies and client testimonials in a project pitch. Which personal attribute does this primarily strengthen during client negotiation?", options: ["Empathy", "Respect", "Objectivity", "Self-esteem"], ans: "Objectivity" },
   { q: "What is the immediate impact on negotiation dynamics when a participant interrupts the other speaker?", options: ["Enhances clarity", "Disrupts flow and trust", "Saves time", "Encourages openness"], ans: "Disrupts flow and trust" },
@@ -218,21 +221,25 @@ const QUESTION_BANK = [
 
 const TOTAL_TIME_SEC = 20 * 60; // 20 minutes
 const PASS_PERCENT = 80;
-const STORAGE_KEY = "nsda_exam_records_v1";
+const CACHE_KEY = "nsda_shared_records_cache_v1";
+
+let sharedRecords = [];
 
 let state = {
   active: false,
   name: "",
   phone: "",
-  webhook: "",
   questions: [],
   currentIndex: 0,
   selectedOption: null,
   answersLog: [],
   timeLeft: TOTAL_TIME_SEC,
-  timerId: null,
-  lastRecord: null
+  timerId: null
 };
+
+function hasBackendUrl() {
+  return Boolean(BACKEND_SCRIPT_URL && BACKEND_SCRIPT_URL.startsWith("https://script.google.com/"));
+}
 
 function shuffleArray(arr) {
   const copy = [...arr];
@@ -249,32 +256,33 @@ function formatSec(sec) {
   return `${m}:${s}`;
 }
 
-function loadRecords() {
+function loadCachedRecords() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
   } catch {
     return [];
   }
 }
 
-function saveRecord(rec) {
-  const list = loadRecords();
-  list.push(rec);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  renderLeaderboard();
+function saveCachedRecords(list) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+  } catch (_) {}
 }
 
 function rankRecords(list) {
   return [...list].sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    if (a.timeTakenSec !== b.timeTakenSec) return a.timeTakenSec - b.timeTakenSec;
-    return b.accuracy - a.accuracy;
+    const scoreDiff = Number(b.score || 0) - Number(a.score || 0);
+    if (scoreDiff !== 0) return scoreDiff;
+    const timeDiff = Number(a.timeTakenSec || 999999) - Number(b.timeTakenSec || 999999);
+    if (timeDiff !== 0) return timeDiff;
+    return Number(b.accuracy || 0) - Number(a.accuracy || 0);
   });
 }
 
 function renderLeaderboard() {
   const tbody = document.getElementById("leaderboardBody");
-  const ranked = rankRecords(loadRecords());
+  const ranked = rankRecords(sharedRecords);
   if (!ranked.length) {
     tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted); text-align:center;">No attempts recorded yet.</td></tr>`;
     return;
@@ -284,12 +292,69 @@ function renderLeaderboard() {
       <td><strong>#${idx + 1}</strong></td>
       <td>${escapeHtml(r.name)}</td>
       <td>${escapeHtml(r.phone)}</td>
-      <td><strong>${r.score}/${r.total}</strong></td>
-      <td>${r.accuracy.toFixed(1)}%</td>
-      <td>${formatSec(r.timeTakenSec)}</td>
-      <td>${escapeHtml(r.status)}</td>
+      <td><strong>${Number(r.score)}/${Number(r.total || 30)}</strong></td>
+      <td>${Number(r.accuracy || 0).toFixed(1)}%</td>
+      <td>${formatSec(Number(r.timeTakenSec || 0))}</td>
+      <td>${escapeHtml(r.status || "")}</td>
     </tr>
   `).join("");
+}
+
+async function fetchSharedLeaderboard() {
+  const noteEl = document.getElementById("boardSyncNote");
+  sharedRecords = loadCachedRecords();
+  renderLeaderboard();
+
+  if (!hasBackendUrl()) {
+    noteEl.textContent = "Backend URL not configured yet (showing local cache).";
+    return;
+  }
+
+  noteEl.textContent = "Syncing leaderboard from Google Sheets...";
+  try {
+    const res = await fetch(`${BACKEND_SCRIPT_URL}?t=${Date.now()}`, { method: "GET", cache: "no-store" });
+    const data = await res.json();
+    if (data && data.ok && Array.isArray(data.records)) {
+      sharedRecords = data.records;
+      saveCachedRecords(sharedRecords);
+      renderLeaderboard();
+      noteEl.textContent = `Synced with Google Sheets (${sharedRecords.length} total attempts).`;
+    } else {
+      noteEl.textContent = "Could not load sheet data; showing cached attempts.";
+    }
+  } catch (err) {
+    noteEl.textContent = "Offline or sheet unreachable; showing cached attempts.";
+  }
+}
+
+async function submitResultToBackend(record) {
+  const statusEl = document.getElementById("syncStatus");
+  sharedRecords = [...sharedRecords, record];
+  saveCachedRecords(sharedRecords);
+  renderLeaderboard();
+
+  if (!hasBackendUrl()) {
+    statusEl.textContent = "Saved in local cache. Set BACKEND_SCRIPT_URL in code to save to Google Sheets.";
+    return;
+  }
+
+  statusEl.textContent = "Saving attempt to Google Sheets...";
+  try {
+    await fetch(BACKEND_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(record)
+    });
+
+    // Wait briefly so Google Sheets appends the row, then refresh shared leaderboard
+    setTimeout(async () => {
+      await fetchSharedLeaderboard();
+      statusEl.textContent = "Saved to Google Sheets & shared leaderboard updated.";
+    }, 1200);
+  } catch (err) {
+    statusEl.textContent = "Failed to sync with Google Sheets; kept in local cache.";
+  }
 }
 
 function escapeHtml(str) {
@@ -315,7 +380,6 @@ function exitFullscreenSafe() {
 async function startExam() {
   const name = document.getElementById("candName").value.trim();
   const phone = document.getElementById("candPhone").value.trim();
-  const webhook = document.getElementById("sheetWebhook").value.trim();
   const errEl = document.getElementById("entryError");
 
   if (!name || !phone) {
@@ -330,7 +394,6 @@ async function startExam() {
     active: true,
     name,
     phone,
-    webhook,
     questions: QUESTION_BANK.map(item => ({
       q: item.q,
       ans: item.ans,
@@ -340,8 +403,7 @@ async function startExam() {
     selectedOption: null,
     answersLog: [],
     timeLeft: TOTAL_TIME_SEC,
-    timerId: null,
-    lastRecord: null
+    timerId: null
   };
 
   document.getElementById("entryScreen").classList.add("hidden");
@@ -433,13 +495,12 @@ async function finishExam(reason) {
     phone: state.phone,
     score,
     total,
-    accuracy,
+    accuracy: Number(accuracy.toFixed(1)),
     timeTakenSec,
     status,
     reason
   };
-  state.lastRecord = record;
-  saveRecord(record);
+
   exitFullscreenSafe();
 
   document.getElementById("examScreen").classList.add("hidden");
@@ -466,7 +527,7 @@ async function finishExam(reason) {
     `${record.name} (${record.phone}) • Score: ${score}/${total} • Accuracy: ${accuracy.toFixed(1)}% • Time: ${formatSec(timeTakenSec)}`;
 
   buildReviewList();
-  await syncToGoogleSheet(record);
+  await submitResultToBackend(record);
 }
 
 function buildReviewList() {
@@ -488,26 +549,6 @@ function buildReviewList() {
   `).join("");
 }
 
-async function syncToGoogleSheet(record) {
-  const statusEl = document.getElementById("syncStatus");
-  if (!state.webhook) {
-    statusEl.textContent = "Saved locally in browser. Add a Google Apps Script Web App URL on entry to sync to Google Sheets.";
-    return;
-  }
-  statusEl.textContent = "Syncing result to Google Sheet...";
-  try {
-    await fetch(state.webhook, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(record)
-    });
-    statusEl.textContent = "Result sent to Google Sheet.";
-  } catch (err) {
-    statusEl.textContent = "Could not reach Google Sheet webhook; saved locally.";
-  }
-}
-
 document.addEventListener("visibilitychange", () => {
   if (state.active && document.hidden) {
     finishExam("DISQUALIFIED");
@@ -522,6 +563,7 @@ window.addEventListener("blur", () => {
 
 document.getElementById("startBtn").addEventListener("click", startExam);
 document.getElementById("nextBtn").addEventListener("click", lockCurrentAnswer);
+document.getElementById("refreshBoardBtn").addEventListener("click", fetchSharedLeaderboard);
 
 document.getElementById("toggleReviewBtn").addEventListener("click", () => {
   const rev = document.getElementById("reviewContainer");
@@ -535,15 +577,16 @@ document.getElementById("retakeBtn").addEventListener("click", startExam);
 document.getElementById("backHomeBtn").addEventListener("click", () => {
   document.getElementById("resultScreen").classList.add("hidden");
   document.getElementById("entryScreen").classList.remove("hidden");
+  fetchSharedLeaderboard();
 });
 
 document.getElementById("exportCsvBtn").addEventListener("click", () => {
-  const ranked = rankRecords(loadRecords());
+  const ranked = rankRecords(sharedRecords);
   if (!ranked.length) return;
   const headers = ["Rank", "Name", "Phone", "Score", "Total", "Accuracy(%)", "TimeTakenSec", "Status", "Timestamp"];
   const rows = ranked.map((r, i) => [
-    i + 1, r.name, r.phone, r.score, r.total, r.accuracy.toFixed(1), r.timeTakenSec, r.status, r.timestamp
-  ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+    i + 1, r.name, r.phone, r.score, r.total, Number(r.accuracy || 0).toFixed(1), r.timeTakenSec, r.status, r.timestamp
+  ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
   const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -551,7 +594,7 @@ document.getElementById("exportCsvBtn").addEventListener("click", () => {
   a.click();
 });
 
-renderLeaderboard();
+fetchSharedLeaderboard();
 </script>
 </body>
 </html>
